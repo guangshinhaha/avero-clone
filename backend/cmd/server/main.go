@@ -10,6 +10,7 @@ import (
 	"github.com/guangshinhaha/avero-clone/internal/auth"
 	"github.com/guangshinhaha/avero-clone/internal/config"
 	"github.com/guangshinhaha/avero-clone/internal/db"
+	appmw "github.com/guangshinhaha/avero-clone/internal/middleware"
 )
 
 func main() {
@@ -27,6 +28,7 @@ func main() {
 
 	authSvc := auth.NewService(pool, cfg.JWTSecret)
 	authHandler := auth.NewHandler(authSvc)
+	authMw := appmw.NewAuthMiddleware(authSvc)
 
 	r := chi.NewRouter()
 	r.Use(middleware.Logger)
@@ -38,7 +40,7 @@ func main() {
 	})
 
 	r.Post("/api/auth/login", authHandler.Login)
-	r.Post("/api/auth/logout", authHandler.Logout)
+	r.With(authMw.Authenticate).Post("/api/auth/logout", authHandler.Logout)
 
 	fmt.Printf("Server running on :%s\n", cfg.Port)
 	http.ListenAndServe(":"+cfg.Port, r)
